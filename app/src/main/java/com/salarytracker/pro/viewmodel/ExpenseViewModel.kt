@@ -2,18 +2,30 @@ package com.salarytracker.pro.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.salarytracker.pro.data.repository.BankTransactionRepository
 import com.salarytracker.pro.data.repository.ExpenseRepository
+import com.salarytracker.pro.domain.model.BankTransaction
 import com.salarytracker.pro.domain.model.Expense
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import java.util.Calendar
 import javax.inject.Inject
 
 @HiltViewModel
 class ExpenseViewModel @Inject constructor(
-    private val repository: ExpenseRepository
+    private val repository: ExpenseRepository,
+    private val bankTransactionRepo: BankTransactionRepository
 ) : ViewModel() {
+
+    private val calendar = Calendar.getInstance()
+    private val currentMonthInt = calendar.get(Calendar.MONTH) + 1
+    private val currentYearInt = calendar.get(Calendar.YEAR)
+
+    val importedExpenses: StateFlow<List<BankTransaction>> =
+        bankTransactionRepo.getExpensesForMonth(currentMonthInt, currentYearInt)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()

@@ -34,13 +34,15 @@ class ReportsViewModel @Inject constructor(
     val monthlySummary: StateFlow<ReportSummary> = _periodIndex.flatMapLatest { period ->
         if (period == 4) return@flatMapLatest flowOf(ReportSummary()) // cycle mode — no monthly summary
         val (month, year) = getPeriodMonthYear(period)
+        val (monthInt, yearInt) = getPeriodMonthYearInt(period)
         combine(
             salaryRepo.getTotalIncomeForMonth(month, year),
             expenseRepo.getTotalExpensesForMonth(month, year),
             savingsRepo.getTotalSavings(),
-            investmentRepo.getTotalCurrentValue()
-        ) { income, expenses, savings, investments ->
-            ReportSummary(income, expenses, savings, investments)
+            investmentRepo.getTotalCurrentValue(),
+            bankTransactionRepo.getTotalExpensesForMonth(monthInt, yearInt)
+        ) { income, manualExpenses, savings, investments, importedExpenses ->
+            ReportSummary(income, manualExpenses + importedExpenses, savings, investments)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ReportSummary())
 
@@ -91,9 +93,18 @@ class ReportsViewModel @Inject constructor(
         val cal = Calendar.getInstance()
         when (period) {
             1 -> cal.add(Calendar.MONTH, -1)
-            2 -> {} // current year - use first month
+            2 -> {}
             3 -> cal.add(Calendar.YEAR, -1)
         }
         return String.format("%02d", cal.get(Calendar.MONTH) + 1) to cal.get(Calendar.YEAR).toString()
+    }
+
+    private fun getPeriodMonthYearInt(period: Int): Pair<Int, Int> {
+        val cal = Calendar.getInstance()
+        when (period) {
+            1 -> cal.add(Calendar.MONTH, -1)
+            3 -> cal.add(Calendar.YEAR, -1)
+        }
+        return (cal.get(Calendar.MONTH) + 1) to cal.get(Calendar.YEAR)
     }
 }

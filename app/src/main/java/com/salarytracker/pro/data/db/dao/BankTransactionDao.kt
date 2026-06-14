@@ -84,4 +84,25 @@ interface BankTransactionDao {
         category: String,
         now: Long = System.currentTimeMillis()
     )
+
+    @Query("""
+        SELECT COALESCE(SUM(debitAmount), 0.0) FROM bank_transactions
+        WHERE transactionDate >= :startDate AND transactionDate <= :endDate AND debitAmount > 0
+    """)
+    fun getTotalDebitForDateRange(startDate: Long, endDate: Long): Flow<Double>
+
+    @Query("""
+        SELECT category, SUM(debitAmount) as total
+        FROM bank_transactions
+        WHERE transactionDate >= :startDate AND transactionDate <= :endDate AND debitAmount > 0
+        GROUP BY category ORDER BY total DESC
+    """)
+    fun getCategoryTotalsForDateRange(startDate: Long, endDate: Long): Flow<List<CategoryTotal>>
+
+    @Query("""
+        SELECT * FROM bank_transactions
+        WHERE transactionDate >= :startDate AND transactionDate <= :endDate AND debitAmount > 0
+        ORDER BY transactionDate DESC
+    """)
+    fun getDebitsByDateRange(startDate: Long, endDate: Long): Flow<List<BankTransactionEntity>>
 }

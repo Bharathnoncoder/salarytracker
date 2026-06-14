@@ -27,6 +27,8 @@ class DashboardViewModel @Inject constructor(
     private val calendar = Calendar.getInstance()
     private val currentMonth = String.format("%02d", calendar.get(Calendar.MONTH) + 1)
     private val currentYear = calendar.get(Calendar.YEAR).toString()
+    private val currentMonthInt = calendar.get(Calendar.MONTH) + 1
+    private val currentYearInt = calendar.get(Calendar.YEAR)
 
     val dashboardSummary: StateFlow<DashboardSummary> = combine(
         combine(
@@ -38,19 +40,28 @@ class DashboardViewModel @Inject constructor(
             loanRepo.getTotalMonthlyEmi(),
             investmentRepo.getTotalCurrentValue(),
             expenseRepo.getCategoryTotalsForMonth(currentMonth, currentYear)
-        ) { emi, investments, categories -> Triple(emi, investments, categories) }
-    ) { (income, expenses, savings), (emi, investments, categories) ->
-        val remaining = income - expenses - emi
+        ) { emi, investments, categories -> Triple(emi, investments, categories) },
+        combine(
+            bankTransactionRepo.getTotalExpensesForMonth(currentMonthInt, currentYearInt),
+            bankTransactionRepo.getCategoryTotalsForMonth(currentMonthInt, currentYearInt)
+        ) { importedTotal, importedCategories -> importedTotal to importedCategories }
+    ) { (income, manualExpenses, savings), (emi, investments, manualCategories), (importedTotal, importedCategories) ->
+        val totalExpenses = manualExpenses + importedTotal
+        val remaining = income - totalExpenses - emi
         val netWorth = savings + investments
+        val mergedCategories = (manualCategories.map { it.category to it.total } +
+            importedCategories.map { it.category to it.total })
+            .groupBy({ it.first }, { it.second })
+            .map { (cat, amounts) -> cat to amounts.sum() }
         DashboardSummary(
             currentMonthIncome = income,
-            currentMonthExpenses = expenses,
+            currentMonthExpenses = totalExpenses,
             totalSavings = savings,
             remainingBalance = remaining,
             totalInvestments = investments,
             totalEmi = emi,
             netWorth = netWorth,
-            categoryExpenses = categories.map { it.category to it.total }
+            categoryExpenses = mergedCategories
         )
     }.catch { e ->
         Log.e("DashboardViewModel", "Error loading dashboard data", e)

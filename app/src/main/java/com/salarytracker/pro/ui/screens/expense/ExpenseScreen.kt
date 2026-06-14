@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.salarytracker.pro.domain.model.BankTransaction
 import com.salarytracker.pro.domain.model.Expense
 import com.salarytracker.pro.domain.model.ExpenseCategory
 import com.salarytracker.pro.ui.screens.dashboard.formatCurrency
@@ -29,6 +30,7 @@ fun ExpenseScreen(
     viewModel: ExpenseViewModel = hiltViewModel()
 ) {
     val expenses by viewModel.expenses.collectAsStateWithLifecycle()
+    val importedExpenses by viewModel.importedExpenses.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val selectedCategory by viewModel.selectedCategory.collectAsStateWithLifecycle()
 
@@ -72,7 +74,7 @@ fun ExpenseScreen(
                 selectedCategory = selectedCategory,
                 onCategorySelected = viewModel::setSelectedCategory
             )
-            if (expenses.isEmpty()) {
+            if (expenses.isEmpty() && importedExpenses.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Filled.Receipt, null, modifier = Modifier.size(64.dp),
@@ -92,6 +94,19 @@ fun ExpenseScreen(
                             onEdit = { onEditExpense(expense.id) },
                             onDelete = { viewModel.deleteExpense(expense) }
                         )
+                    }
+                    if (importedExpenses.isNotEmpty()) {
+                        item {
+                            Text(
+                                text = "Imported from Bank (${importedExpenses.size})",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                            )
+                        }
+                        items(importedExpenses, key = { "imported_${it.id}" }) { tx ->
+                            ImportedExpenseCard(tx)
+                        }
                     }
                 }
             }
@@ -160,5 +175,36 @@ private fun ExpenseCard(expense: Expense, onEdit: () -> Unit, onDelete: () -> Un
             },
             dismissButton = { TextButton(onClick = { showDeleteDialog = false }) { Text("Cancel") } }
         )
+    }
+}
+
+@Composable
+private fun ImportedExpenseCard(tx: BankTransaction) {
+    val sdf = SimpleDateFormat("dd MMM", Locale.getDefault())
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(
+                modifier = Modifier.size(40.dp),
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.secondaryContainer
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(tx.category.take(1), style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer)
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(tx.description.take(40), style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1)
+                Text(
+                    "${tx.category} • ${sdf.format(Date(tx.transactionDate))} • Imported",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                )
+            }
+            Text(formatCurrency(tx.debitAmount), style = MaterialTheme.typography.titleSmall,
+                color = ExpenseRed)
+        }
     }
 }
