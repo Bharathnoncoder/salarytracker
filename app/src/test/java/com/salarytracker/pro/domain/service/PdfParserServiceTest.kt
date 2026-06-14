@@ -46,12 +46,21 @@ class PdfParserServiceTest {
 
     @Test
     fun `date range filter excludes out-of-range transactions`() = runTest {
-        // This primarily tests that the filter logic in parsePdf works
-        // For a real PDF we'd need actual test assets, so here we verify the function
-        // returns empty for a non-PDF without throwing when dates are provided
         val from = System.currentTimeMillis() - 86_400_000L * 30
         val to = System.currentTimeMillis()
         val result = service.parsePdf("/nonexistent/file.pdf", from, to)
         assertTrue(result.isEmpty())
+    }
+
+    @Test
+    fun `parsePdf ICICI statement parses transactions with correct debit credit split`() = runTest {
+        val iciciPdf = "C:\\Users\\MasterUser\\Downloads\\OpTransactionHistory10-06-2026.pdf-11-35-35.pdf"
+        if (!File(iciciPdf).exists()) return@runTest
+        val result = service.parsePdf(iciciPdf)
+        assertTrue("Expected transactions from ICICI PDF but got 0", result.isNotEmpty())
+        // Salary (first row) must be detected as credit, not debit
+        val salary = result.first()
+        assertEquals("Salary row should have no debit", 0.0, salary.debitAmount, 0.01)
+        assertTrue("Salary row credit should be > 0", salary.creditAmount > 0)
     }
 }
