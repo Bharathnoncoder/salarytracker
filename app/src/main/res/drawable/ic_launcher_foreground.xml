@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Person silhouette (head) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,30 A10,10 0 1,1 54,29.9Z" />
+
+    <!-- Person silhouette (body) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M38,60 Q38,46 54,46 Q70,46 70,60 L70,68 L38,68Z" />
+
+    <!-- Currency symbol (₹) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M46,72 L62,72 M46,77 L62,77 M50,72 L50,86 M46,82 L56,86"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+</vector>

@@ -1,0 +1,20 @@
+# Build outputs
+/build/
+app/build/
+
+# Gradle
+.gradle/
+gradle/wrapper/gradle-wrapper.jar
+local.properties
+
+# Android Studio / IntelliJ
+*.iml
+.idea/
+*.DS_Store
+
+# Keystore files
+*.jks
+*.keystore
+
+# Google services
+google-services.json
